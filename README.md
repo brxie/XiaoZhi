@@ -51,3 +51,16 @@ The deployed Python container used these read-only bind mounts. Paths on the lef
 ```
 
 In the console, add an Edge-based TTS model with type `chochliczka`, voice `pl-PL-ZofiaNeural`, format `mp3`, rate `15`, pitch `30`, and volume `0`. Add the same voice to that model and select it for the agent. The agent speed `-10` overrides the model's rate. The server container requires `ffmpeg`. Select `gpt-transcribe` and language list `pl` for the OpenAI ASR model, and select the intended dialogue and summary models separately. Configure the local summary memory model and enable text history for the agent.
+
+## Face preview
+
+`face_preview/` contains the host-side LVGL renderer and comparison mockups. After building the firmware once to download its managed LVGL dependency, build the preview with CMake:
+
+```sh
+cmake -S face_preview -B /tmp/xiaozhi-face-preview
+cmake --build /tmp/xiaozhi-face-preview
+mkdir -p /tmp/xiaozhi-face-frames
+/tmp/xiaozhi-face-preview/face_preview /tmp/xiaozhi-face-frames
+```
+
+The executable renders 210 PPM frames of the firmware face. `compare_styles.py` also needs Pillow and a macOS Arial font; it uses those frames to create comparison images under `outputs/face-preview/style/`. The alternative styles are mockups, while the turquoise face uses the firmware renderer. `capture_boot.py` requires pyserial and esptool and resets the device before recording startup output.

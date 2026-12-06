@@ -1,12 +1,29 @@
-*
-!/.gitignore
-!/README.md
-!/build_device_aec.sh
-!/firmware/
-!/firmware/**
-!/server_overrides/
-!/server_overrides/*.py
-!/server_overrides/summary/
-!/server_overrides/summary/*.java
-!/server_overrides/summary/Dockerfile
-!/server_overrides/summary/build-image.sh
+# Local SDK, toolchains and generated dependencies
+/esp-idf/
+/xiaozhi-esp32/
+/.idf-tools/
+/.build-python/
+/.build-tools/
+/.component-cache/
+/.venv/
+
+# Device backups, generated firmware, logs and preview output
+/*.bin
+/*.zip
+/*.log
+/device-aec-build.json
+/outputs/
+/firmware-v2.6.0/
+/.xiaozhi-flash.*/
+
+# Local configuration and scripts containing device-specific identifiers
+/server_overrides/data/
+/flash_xiaozhi.sh
+.env
+.env.*
+!.env.example
+
+# Python and macOS artifacts
+__pycache__/
+*.py[cod]
+.DS_Store
