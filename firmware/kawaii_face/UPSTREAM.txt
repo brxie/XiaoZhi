@@ -1,0 +1,9 @@
+Source: https://github.com/0015/lvgl_kawaii_face
+Revision: d58e1c8
+License: MIT (see LICENSE)
+Local modification: swapped black and white drawing colors for a dark display.
+
+The original lvgl_kawaii_face.c is retained for reference. This board now builds
+expressive_face.c, a local LVGL draw-layer implementation using the same API.
+It uses curved mouth contours, eased transitions, irregular blinking and gaze,
+and status-driven speaking/listening animation without canvas background tiles.

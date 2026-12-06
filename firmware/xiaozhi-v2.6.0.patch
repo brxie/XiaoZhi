@@ -1,0 +1,108 @@
+diff --git a/main/CMakeLists.txt b/main/CMakeLists.txt
+index 45204d6..cfc9819 100644
+--- a/main/CMakeLists.txt
++++ b/main/CMakeLists.txt
+@@ -422,6 +422,7 @@ elseif(CONFIG_BOARD_TYPE_WAVESHARE_ESP32_C6_TOUCH_AMOLED_2_16)
+     set(BUILTIN_ICON_FONT font_material_symbols_30_4)
+     set(DEFAULT_EMOJI_COLLECTION noto-color-emoji_64)
+ elseif(CONFIG_BOARD_TYPE_WAVESHARE_ESP32_S3_TOUCH_AMOLED_2_16)
++    list(APPEND SOURCES "boards/waveshare/esp32-s3-touch-amoled-2.16/kawaii_face/expressive_face.c")
+     set(BOARD_DIR "waveshare/esp32-s3-touch-amoled-2.16")
+     set(BUILTIN_TEXT_FONT font_noto_sans_basic_30_4)
+     set(BUILTIN_ICON_FONT font_material_symbols_30_4)
+diff --git a/main/boards/waveshare/esp32-s3-touch-amoled-2.16/esp32-s3-touch-amoled-2.16.cc b/main/boards/waveshare/esp32-s3-touch-amoled-2.16/esp32-s3-touch-amoled-2.16.cc
+index b4b1691..7783bb3 100644
+--- a/main/boards/waveshare/esp32-s3-touch-amoled-2.16/esp32-s3-touch-amoled-2.16.cc
++++ b/main/boards/waveshare/esp32-s3-touch-amoled-2.16/esp32-s3-touch-amoled-2.16.cc
+@@ -1,5 +1,11 @@
+ #include "wifi_board.h"
++extern "C" {
++#include "kawaii_face/lvgl_kawaii_face.h"
++}
++#include <cstring>
++#include "assets/lang_config.h"
+ #include "display/lcd_display.h"
++#include "lvgl_theme.h"
+ #include "esp_lcd_co5300.h"
+ 
+ #include "codecs/box_audio_codec.h"
+@@ -80,6 +86,7 @@ static const co5300_lcd_init_cmd_t vendor_specific_init[] = {
+ 
+ // 在waveshare_amoled_1_75类之前添加新的显示类
+ class CustomLcdDisplay : public SpiLcdDisplay {
++    bool face_ready_ = false;
+ public:
+     static void rounder_event_cb(lv_event_t* e) {
+         lv_area_t* area = (lv_area_t* )lv_event_get_param(e);
+@@ -112,7 +119,47 @@ public:
+         // to ensure lvgl objects are created before accessing them
+     }
+ 
++    bool SetEmotion(const char* emotion) override {
++        if (!face_ready_ || emotion == nullptr) return SpiLcdDisplay::SetEmotion(emotion);
++        struct Mapping { const char* name; face_emotion_t value; };
++        static const Mapping mapping[] = {
++            {"happy", FACE_HAPPY}, {"laughing", FACE_EXCITED}, {"funny", FACE_PLAYFUL},
++            {"sad", FACE_SAD}, {"angry", FACE_ANGRY}, {"crying", FACE_CRY},
++            {"loving", FACE_LOVE}, {"embarrassed", FACE_WORRIED},
++            {"surprised", FACE_SURPRISED}, {"shocked", FACE_SURPRISED},
++            {"thinking", FACE_WORKING_HARD}, {"winking", FACE_WINK},
++            {"cool", FACE_COOL}, {"relaxed", FACE_NEUTRAL}, {"delicious", FACE_HAPPY},
++            {"kissy", FACE_LOVE}, {"confident", FACE_SMIRK}, {"sleepy", FACE_SLEEPY},
++            {"silly", FACE_SILLY}, {"confused", FACE_CONFUSED},
++        };
++        face_emotion_t selected = FACE_NEUTRAL;
++        for (const auto& entry : mapping) {
++            if (strcmp(emotion, entry.name) == 0) { selected = entry.value; break; }
++        }
++        DisplayLockGuard lock(this);
++        face_set_emotion(selected, true);
++        return true;
++    }
++
++    void SetStatus(const char* status) override {
++        SpiLcdDisplay::SetStatus(status);
++        if (face_ready_ && status != nullptr) {
++            face_set_speaking(strcmp(status, Lang::Strings::SPEAKING) == 0);
++            face_set_listening(strcmp(status, Lang::Strings::LISTENING) == 0);
++        }
++    }
++
++    void SetTheme(Theme*) override {
++        // The procedural face and the surrounding UI share one black background.
++        SpiLcdDisplay::SetTheme(LvglThemeManager::GetInstance().GetTheme("dark"));
++    }
++
+     virtual void SetupUI() override {
++        if (face_ready_)
++            return;
++        current_theme_ = LvglThemeManager::GetInstance().GetTheme("dark");
++        Settings display_settings("display", true);
++        display_settings.SetString("theme", "dark");
+         // Call parent SetupUI() first to create all lvgl objects
+         SpiLcdDisplay::SetupUI();
+ 
+@@ -136,6 +183,23 @@ public:
+         lv_obj_align(status_label_, LV_ALIGN_CENTER, kLabelOffset, 0);
+         lv_obj_align(notification_label_, LV_ALIGN_CENTER, kLabelOffset, 0);
+         lv_display_add_event_cb(display_, rounder_event_cb, LV_EVENT_INVALIDATE_AREA, NULL);
++        lv_obj_set_style_bg_color(lv_screen_active(), lv_color_black(), 0);
++        lv_obj_set_style_bg_color(container_, lv_color_black(), 0);
++        lv_obj_set_style_text_color(status_label_, lv_color_hex(0xaaaaaa), 0);
++        lv_obj_set_style_text_color(notification_label_, lv_color_hex(0xaaaaaa), 0);
++        if (chat_message_label_ != nullptr) {
++            lv_obj_set_style_text_color(chat_message_label_, lv_color_hex(0xaaaaaa), 0);
++        }
++        lv_obj_add_flag(emoji_box_, LV_OBJ_FLAG_HIDDEN);
++        face_config_t cfg = {lv_screen_active(), 33, 3500, true};
++        face_ready_ = face_animation_init(&cfg) == ESP_OK;
++        if (face_ready_) {
++            lv_obj_move_background(face_get_container());
++            lv_obj_move_background(container_);
++        } else {
++            lv_obj_remove_flag(emoji_box_, LV_OBJ_FLAG_HIDDEN);
++            ESP_LOGE(TAG, "Could not initialize kawaii face");
++        }
+     }
+ };
+ 

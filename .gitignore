@@ -1,0 +1,12 @@
+*
+!/.gitignore
+!/README.md
+!/build_device_aec.sh
+!/firmware/
+!/firmware/**
+!/server_overrides/
+!/server_overrides/*.py
+!/server_overrides/summary/
+!/server_overrides/summary/*.java
+!/server_overrides/summary/Dockerfile
+!/server_overrides/summary/build-image.sh
