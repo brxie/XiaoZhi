@@ -2,7 +2,7 @@
 
 This repository records changes for the Waveshare ESP32-S3-Touch-AMOLED-2.16 and a self-hosted XiaoZhi server. It contains source changes and instructions. Device backups, conversations, passwords, API keys, and the live database must be backed up privately.
 
-![Waveshare ESP32-S3 AMOLED device displaying the turquoise face](docs/images/waveshare-esp32-s3-amoled-device.jpeg)
+<img src="docs/images/waveshare-esp32-s3-amoled-device.jpeg" alt="Waveshare ESP32-S3 AMOLED device displaying the turquoise face" width="480">
 
 ## Upstream versions
 
